@@ -32,6 +32,10 @@ gsettings:
   - schema: org.gnome.shell.extensions.dash-to-panel
     key: group-apps-use-fixed-width
     value: "false"
+  # No window thumbnails when hovering a taskbar button.
+  - schema: org.gnome.shell.extensions.dash-to-panel
+    key: show-window-previews
+    value: "false"
   - schema: org.gnome.shell
     key: favorite-apps
     value: "['org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop', 'cursor.desktop']"
