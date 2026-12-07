@@ -17,11 +17,11 @@ dotfiles:
   - .config/oh-my-zsh/themes/amuse-hank.zsh-theme
   - .config/Cursor/User/settings.json
   - .config/Cursor/User/keybindings.json
-# The bootstrap updates this checkout. Oh My Zsh does not update itself.
+# First run clones the default branch. Later updates are `omz update`.
 repos:
   - url: https://github.com/ohmyzsh/ohmyzsh.git
     dest: .oh-my-zsh
-    version: main
+    fetch: false
   - url: https://github.com/hhellbusch/my-ai-workspace.git
     dest: git/public/github.com/hhellbusch/my-ai-workspace
     version: main
