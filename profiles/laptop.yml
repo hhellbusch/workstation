@@ -42,6 +42,7 @@ gsettings:
 dotfiles:
   - .local/bin/workstation-power-profile
   - .config/systemd/user/workstation-power-profile.service
+  - .config/systemd/user/netbirdui.service.d/after-session.conf
 cursor_state: []
 cursor_folders: []
 user_services:
