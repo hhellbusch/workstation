@@ -25,10 +25,12 @@ repos:
   - url: https://github.com/ohmyzsh/ohmyzsh.git
     dest: .oh-my-zsh
     fetch: false
+  # A working checkout. Later runs leave its branch and edits alone.
   - url: https://github.com/hhellbusch/my-ai-workspace.git
     dest: git/public/github.com/hhellbusch/my-ai-workspace
     version: main
     submodules: true
+    fetch: false
 gsettings:
   # Libadwaita and GNOME Shell follow this. GTK theme packages are not required.
   - schema: org.gnome.desktop.interface
