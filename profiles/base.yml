@@ -7,6 +7,7 @@ packages:
   - keepassxc
   - cursor
   - code
+  - vim-enhanced
 groups: []
 flatpaks: []
 binaries: []
@@ -14,6 +15,7 @@ binaries: []
 dotfiles:
   - .bashrc.d/zsh.sh
   - .gitconfig
+  - .vimrc
   - .zshrc
   - .config/oh-my-zsh/themes/amuse-hank.zsh-theme
   - .config/Cursor/User/settings.json

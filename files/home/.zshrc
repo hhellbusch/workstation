@@ -6,6 +6,9 @@ ZSH_CUSTOM="$HOME/.config/oh-my-zsh"
 ZSH_THEME="amuse-hank"
 plugins=(git)
 
+# Fedora sets EDITOR to nano only when it is unset.
+export EDITOR=vim
+
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
