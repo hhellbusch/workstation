@@ -6,6 +6,7 @@ packages:
   - btop
   - keepassxc
   - cursor
+  - code
 groups: []
 flatpaks: []
 binaries: []

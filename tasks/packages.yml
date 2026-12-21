@@ -19,42 +19,69 @@
   become: true
   when: "'cursor' in ws_packages"
 
-- name: See whether Cursor is running
-  ansible.builtin.command:
-    argv:
-      - pgrep
-      - -x
-      - cursor|cursor-bin
-  register: cursor_running
-  changed_when: false
-  failed_when: cursor_running.rc not in [0, 1]
-  when: "'cursor' in ws_packages"
+- name: Add the Visual Studio Code package repository
+  ansible.builtin.yum_repository:
+    name: code
+    description: Visual Studio Code
+    baseurl: https://packages.microsoft.com/yumrepos/vscode
+    gpgcheck: true
+    gpgkey: https://packages.microsoft.com/keys/microsoft.asc
+    # Packages and repository metadata are both signed with this key.
+    repo_gpgcheck: true
+    enabled: true
+  become: true
+  when: "'code' in ws_packages"
 
-- name: See whether the Cursor package has an update
-  ansible.builtin.command:
-    argv:
-      - "{{ 'dnf5' if ansible_facts['pkg_mgr'] == 'dnf5' else 'dnf' }}"
-      - check-update
-      - cursor
-  register: cursor_pkg_update
-  changed_when: false
-  failed_when: cursor_pkg_update.rc not in [0, 100]
-  when: "'cursor' in ws_packages and cursor_running.rc == 0"
-
-- name: Record whether a running Cursor would be replaced
-  ansible.builtin.set_fact:
-    cursor_replace_blocked: >-
+# Updating one of these packages replaces files under the running app.
+- name: Stop before replacing a running editor
+  vars:
+    editor_packages:
+      - package: cursor
+        app: Cursor
+        process: cursor|cursor-bin
+      - package: code
+        app: Visual Studio Code
+        process: code
+    blocked_editors: >-
       {{
-        (cursor_pkg_update.rc == 100)
-        if (cursor_running.rc == 0)
-        else false
+        editor_updates.results
+        | selectattr('rc', 'equalto', 100)
+        | map(attribute='item.item.app')
+        | list
       }}
-  when: "'cursor' in ws_packages"
+  block:
+    - name: See which editors are running
+      ansible.builtin.command:
+        argv:
+          - pgrep
+          - -x
+          - "{{ item.process }}"
+      loop: "{{ editor_packages | selectattr('package', 'in', ws_packages) | list }}"
+      loop_control:
+        label: "{{ item.app }}"
+      register: editor_running
+      changed_when: false
+      failed_when: editor_running.rc not in [0, 1]
 
-- name: Stop before replacing a running Cursor
-  ansible.builtin.fail:
-    msg: Quit Cursor, then run the bootstrap again. The Cursor package has an update.
-  when: cursor_replace_blocked | default(false) | bool
+    - name: See whether a running editor's package has an update
+      ansible.builtin.command:
+        argv:
+          - "{{ 'dnf5' if ansible_facts['pkg_mgr'] == 'dnf5' else 'dnf' }}"
+          - check-update
+          - "{{ item.item.package }}"
+      loop: "{{ editor_running.results | selectattr('rc', 'equalto', 0) | list }}"
+      loop_control:
+        label: "{{ item.item.app }}"
+      register: editor_updates
+      changed_when: false
+      failed_when: editor_updates.rc not in [0, 100]
+
+    - name: Stop before replacing a running editor
+      ansible.builtin.fail:
+        msg: >-
+          Quit {{ blocked_editors | join(' and ') }}, then run the bootstrap again.
+          {{ 'Its package has' if (blocked_editors | length == 1) else 'Their packages have' }} an update.
+      when: blocked_editors | length > 0
 
 - name: Install Fedora packages
   ansible.builtin.dnf5:
