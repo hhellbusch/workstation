@@ -2,11 +2,14 @@
 - name: Prepare current Firefox downloads
   when: firefox_phase == "fetch"
   block:
+    # Downloads and staged files stay in the cache, so they run in check mode
+    # too. Later checks then see what a real run would change.
     - name: Create the workstation cache directory
       ansible.builtin.file:
         path: "{{ download_cache }}"
         state: directory
         mode: "0755"
+      check_mode: false
 
     - name: Find system skeleton Firefox bookmark files
       ansible.builtin.find:
@@ -34,6 +37,8 @@
         content: "{{ firefox_stock_html }}"
         mode: "0600"
       no_log: true
+      changed_when: false
+      check_mode: false
       when: firefox_skel_bookmarks.files | length > 0
       vars:
         firefox_stock_html: >-
@@ -66,6 +71,7 @@
         state: directory
         mode: "0755"
       when: ws_firefox_extensions | length > 0
+      check_mode: false
 
     - name: Download the current Firefox extensions
       ansible.builtin.get_url:
@@ -75,6 +81,7 @@
         mode: "0644"
       loop: "{{ ws_firefox_extensions }}"
       when: ws_firefox_extensions | length > 0
+      check_mode: false
 
     - name: Reset the Firefox extension manifest
       ansible.builtin.set_fact:
@@ -100,17 +107,17 @@
         content: "{{ {'extensions': firefox_extension_manifest} | to_json }}"
         mode: "0600"
       when: ws_firefox_extensions | length > 0
+      check_mode: false
 
 - name: Apply Firefox profile settings
-  when:
-    - firefox_phase == "apply"
-    - not ansible_check_mode | bool
+  when: firefox_phase == "apply"
   block:
     - name: Write Firefox settings and clear stock bookmarks
+      when: not ansible_check_mode | bool
       ansible.builtin.command:
         argv: "{{ firefox_argv }}"
       register: firefox_apply
-      changed_when: (firefox_apply.stdout | from_json).changed | bool
+      changed_when: firefox_apply.rc == 0 and (firefox_apply.stdout | from_json).changed | bool
       vars:
         firefox_argv: >-
           {{
@@ -147,4 +154,5 @@
       ansible.builtin.file:
         path: "{{ download_cache }}/firefox-skeleton-bookmarks.html"
         state: absent
-      when: firefox_phase == "apply"
+      changed_when: false
+      check_mode: false

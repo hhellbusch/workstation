@@ -8,6 +8,9 @@
     - "{{ local_bin }}"
     - "{{ download_cache }}"
   when: ws_binaries | length > 0
+  # Fedora already puts ~/.local/bin on PATH. Creating it in check mode lets the
+  # install steps report what they would change on a fresh home.
+  check_mode: false
 
 - name: Install each upstream binary
   ansible.builtin.include_tasks: install_binary.yml

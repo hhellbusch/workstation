@@ -4,7 +4,9 @@
   ansible.builtin.command:
     argv: "{{ cursor_argv }}"
   register: cursor_apply
-  changed_when: (cursor_apply.stdout | from_json).changed | bool
+  changed_when: cursor_apply.rc == 0 and (cursor_apply.stdout | from_json).changed | bool
+  # The script takes --check itself and only reads in that mode.
+  check_mode: false
   vars:
     cursor_argv: >-
       {{

@@ -126,12 +126,15 @@ The service restarts when a dotfile with its name in the path changes, such as t
 
 ## Running
 
+Install Ansible first, then run the bootstrap. `-K` asks for your sudo password once, for the package and key steps:
+
 ```bash
-./bootstrap.sh
-./bootstrap.sh --check
+sudo dnf install ansible-core
+./bootstrap.sh -K
+./bootstrap.sh -K --check
 ```
 
-Extra arguments are passed through to `ansible-playbook`. Package and group installs use `sudo`.
+Extra arguments are passed through to `ansible-playbook`. `--check` changes nothing outside `~/.cache/workstation`, where it still downloads, so it can report what a real run would change.
 
 ## License
 

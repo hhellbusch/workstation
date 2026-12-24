@@ -118,6 +118,7 @@
       register: editor_running
       changed_when: false
       failed_when: editor_running.rc not in [0, 1]
+      check_mode: false
 
     - name: See whether a running editor's package has an update
       ansible.builtin.command:
@@ -131,6 +132,7 @@
       register: editor_updates
       changed_when: false
       failed_when: editor_updates.rc not in [0, 100]
+      check_mode: false
 
     - name: Stop before replacing a running editor
       ansible.builtin.fail:

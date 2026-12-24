@@ -34,6 +34,7 @@
     argv: "{{ gate_argv }}"
   register: app_gate
   changed_when: false
+  check_mode: false
 
 - name: Record the Firefox and Cursor check
   ansible.builtin.set_fact:
@@ -62,6 +63,7 @@
     argv: "{{ gate_argv }}"
   register: app_gate_after
   changed_when: false
+  check_mode: false
   when: app_gate_action == 'pause'
 
 - name: Record the second Firefox and Cursor check

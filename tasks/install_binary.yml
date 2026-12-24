@@ -32,11 +32,14 @@
         )
       }}
 
+# The download and extraction stay in the cache, so they run in check mode too
+# and the install steps below can report what would change.
 - name: Create the binary download directory
   ansible.builtin.file:
     path: "{{ binary_download | dirname }}"
     state: directory
     mode: "0755"
+  check_mode: false
 
 - name: Download the current upstream file
   ansible.builtin.get_url:
@@ -44,26 +47,45 @@
     dest: "{{ binary_download }}"
     force: true
     mode: "0644"
+  register: binary_fetch
+  check_mode: false
 
+- name: Look for an earlier archive extraction
+  ansible.builtin.stat:
+    path: "{{ binary_extract }}"
+  register: binary_extract_stat
+  when: binary_kind == "archive"
+
+# Extract again only when the download changed, so a run with nothing new
+# reports no changes.
 - name: Remove the previous archive extraction
   ansible.builtin.file:
     path: "{{ binary_extract }}"
     state: absent
-  when: binary_kind == "archive"
+  when:
+    - binary_kind == "archive"
+    - binary_fetch is changed or not binary_extract_stat.stat.exists
+  check_mode: false
 
 - name: Create the archive extraction directory
   ansible.builtin.file:
     path: "{{ binary_extract }}"
     state: directory
     mode: "0755"
-  when: binary_kind == "archive"
+  when:
+    - binary_kind == "archive"
+    - binary_fetch is changed or not binary_extract_stat.stat.exists
+  check_mode: false
 
 - name: Extract the current archive
   ansible.builtin.unarchive:
     src: "{{ binary_download }}"
     dest: "{{ binary_extract }}"
     remote_src: true
-  when: binary_kind == "archive"
+  when:
+    - binary_kind == "archive"
+    - binary_fetch is changed or not binary_extract_stat.stat.exists
+  check_mode: false
 
 - name: Install a single-file binary
   ansible.builtin.copy:
