@@ -26,7 +26,7 @@ Pass a comma-separated list. Each name is a file in `profiles/`.
 | `work` | OpenShift client, Helm, Kustomize, Buildah, Skopeo, Podman, and the day-to-day CLIs. |
 | `ai` | Local model inference. |
 | `gaming` | Steam and related desktop tools. Cluster CLIs stay out of this profile. |
-| `laptop` | Touchpad, top bar, and AC versus battery power. |
+| `laptop` | Touchpad, top bar, AC versus battery power, a Caffeine toggle that pauses the screen lock, and HDMI audio that keeps an AV receiver awake. |
 
 ```bash
 PROFILES=base,work,laptop ./bootstrap.sh

@@ -15,4 +15,17 @@
     dest: "{{ home_dir }}/{{ item }}"
     mode: "{{ '0755' if item is match('^\\.local/bin/') else '0644' }}"
   loop: "{{ ws_dotfiles }}"
+  register: dotfiles_copied
   when: ws_dotfiles | length > 0
+
+- name: Record that audio needs a restart
+  ansible.builtin.set_fact:
+    ws_notices: >-
+      {{
+        (ws_notices | default([]))
+        + ['Restart audio to load the new WirePlumber rule: systemctl --user restart wireplumber']
+      }}
+  when: >-
+    dotfiles_copied.results | default([])
+    | selectattr('changed') | map(attribute='item')
+    | select('search', 'wireplumber/') | list | length > 0
