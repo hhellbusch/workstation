@@ -124,37 +124,77 @@ def delete_folder(connection, folder_id):
     connection.execute("DELETE FROM moz_bookmarks WHERE id = ?", (folder_id,))
 
 
-def clear_stock_bookmarks(database, urls, folders):
+def subtree_is_stock(connection, folder_id, wanted):
+    rows = connection.execute(
+        """
+        SELECT moz_bookmarks.id, moz_bookmarks.type, moz_places.url
+        FROM moz_bookmarks
+        LEFT JOIN moz_places ON moz_places.id = moz_bookmarks.fk
+        WHERE moz_bookmarks.parent = ?
+        """,
+        (folder_id,),
+    ).fetchall()
+    for child_id, child_type, url in rows:
+        if child_type == 1 and not (url and normalized(url) in wanted):
+            return False
+        if child_type == 2 and not subtree_is_stock(connection, child_id, wanted):
+            return False
+    return True
+
+
+def stock_items(connection, urls, folders):
+    """Skeleton folders and bookmarks that sit directly under a root folder.
+
+    A folder counts only when everything inside it is a skeleton bookmark, so a
+    folder of your own that shares a skeleton title is left alone. Bookmarks
+    deeper in your own folders are left alone too.
+    """
     wanted = {normalized(url) for url in urls if url}
+    guids = sorted(ROOT_GUIDS)
+    guid_marks = ",".join("?" * len(guids))
+    roots = [
+        row[0]
+        for row in connection.execute(
+            f"SELECT id FROM moz_bookmarks WHERE guid IN ({guid_marks})", guids
+        ).fetchall()
+    ]
+    if not roots:
+        return []
+    root_marks = ",".join("?" * len(roots))
+    rows = connection.execute(
+        f"""
+        SELECT moz_bookmarks.id, moz_bookmarks.type, moz_bookmarks.title,
+               moz_bookmarks.guid, moz_places.url
+        FROM moz_bookmarks
+        LEFT JOIN moz_places ON moz_places.id = moz_bookmarks.fk
+        WHERE moz_bookmarks.parent IN ({root_marks})
+        """,
+        roots,
+    ).fetchall()
+    items = []
+    for item_id, item_type, title, guid, url in rows:
+        if guid in ROOT_GUIDS:
+            continue
+        if item_type == 2 and title in folders and subtree_is_stock(connection, item_id, wanted):
+            items.append((item_id, item_type))
+        elif item_type == 1 and url and normalized(url) in wanted:
+            items.append((item_id, item_type))
+    return items
+
+
+def clear_stock_bookmarks(database, urls, folders):
     connection = sqlite3.connect(database, timeout=1)
     try:
         connection.execute("BEGIN IMMEDIATE")
-        removed = 0
-        if folders:
-            rows = connection.execute(
-                "SELECT id, title, guid FROM moz_bookmarks WHERE type = 2"
-            ).fetchall()
-            for folder_id, title, guid in rows:
-                if guid in ROOT_GUIDS or title not in folders:
-                    continue
-                delete_folder(connection, folder_id)
-                removed += 1
-        if wanted:
-            bookmarks = connection.execute(
-                """
-                SELECT moz_bookmarks.id, moz_places.url
-                FROM moz_bookmarks
-                JOIN moz_places ON moz_places.id = moz_bookmarks.fk
-                WHERE moz_bookmarks.type = 1
-                """
-            ).fetchall()
-            for bookmark_id, url in bookmarks:
-                if url and normalized(url) in wanted:
-                    connection.execute("DELETE FROM moz_bookmarks WHERE id = ?", (bookmark_id,))
-                    removed += 1
+        items = stock_items(connection, urls, folders)
+        for item_id, item_type in items:
+            if item_type == 2:
+                delete_folder(connection, item_id)
+            else:
+                connection.execute("DELETE FROM moz_bookmarks WHERE id = ?", (item_id,))
         connection.commit()
-        return removed
-    except sqlite3.OperationalError:
+        return len(items)
+    except sqlite3.DatabaseError:
         connection.rollback()
         raise
     finally:
@@ -166,26 +206,16 @@ def firefox_installed():
 
 
 def stock_bookmarks_present(database, urls, folders):
-    wanted = {normalized(url) for url in urls if url}
+    # immutable=1 reads the file even while Firefox holds its lock. It skips the
+    # write-ahead log, so the answer can lag Firefox's latest changes. It only
+    # decides whether to print a notice.
     try:
-        connection = sqlite3.connect(f"file:{database}?mode=ro", uri=True, timeout=0.2)
-    except sqlite3.OperationalError:
+        connection = sqlite3.connect(f"{Path(database).as_uri()}?immutable=1", uri=True)
+    except sqlite3.Error:
         return None
     try:
-        if folders:
-            rows = connection.execute(
-                "SELECT title, guid FROM moz_bookmarks WHERE type = 2"
-            ).fetchall()
-            for title, guid in rows:
-                if guid not in ROOT_GUIDS and title in folders:
-                    return True
-        if wanted:
-            places = connection.execute("SELECT url FROM moz_places").fetchall()
-            for (url,) in places:
-                if url and normalized(url) in wanted:
-                    return True
-        return False
-    except sqlite3.OperationalError:
+        return bool(stock_items(connection, urls, folders))
+    except sqlite3.Error:
         return None
     finally:
         connection.close()
@@ -325,7 +355,7 @@ def main():
                 continue
             try:
                 removed = clear_stock_bookmarks(database, stock_urls, stock_folders)
-            except sqlite3.OperationalError:
+            except sqlite3.DatabaseError:
                 notices.append(bookmarks_notice)
                 break
             if removed:
