@@ -1,14 +1,21 @@
 ---
+# Prints the current value, then whether the key is writable. IT can lock keys
+# through dconf, and gsettings set fails on a locked key.
 - name: Read current GNOME settings
   ansible.builtin.command:
     argv:
+      - sh
+      - -c
+      - 'gsettings get "$1" "$2" && gsettings writable "$1" "$2"'
       - gsettings
-      - get
       - "{{ item.schema }}"
       - "{{ item.key }}"
   loop: "{{ ws_gsettings }}"
+  loop_control:
+    label: "{{ item.schema }} {{ item.key }}"
   register: gsettings_current
   changed_when: false
+  check_mode: false
   when: ws_gsettings | length > 0
 
 - name: Apply GNOME settings
@@ -25,9 +32,27 @@
   when:
     - ws_gsettings | length > 0
     - not item.skipped | default(false)
-    - (item.stdout | default('') | trim) != (item.item.value | string)
+    - (item.stdout_lines | first | trim) != (item.item.value | string)
+    - (item.stdout_lines | last | trim) == 'true'
   changed_when: true
   register: gsettings_applied
+
+- name: Record GNOME settings that are locked
+  ansible.builtin.set_fact:
+    ws_notices: "{{ ((ws_notices | default([])) + locked_notices) | unique | list }}"
+  vars:
+    locked_notices: >-
+      {%- set found = [] -%}
+      {%- for result in gsettings_current.results | default([]) -%}
+        {%- if not result.skipped | default(false)
+              and (result.stdout_lines | last | trim) != 'true'
+              and (result.stdout_lines | first | trim) != (result.item.value | string) -%}
+          {%- set _ = found.append(result.item.schema ~ ' ' ~ result.item.key
+                ~ ' is locked by the system, so it stays ' ~ (result.stdout_lines | first | trim) ~ '.') -%}
+        {%- endif -%}
+      {%- endfor -%}
+      {{ found }}
+  when: ws_gsettings | length > 0
 
 - name: Record follow-up actions
   ansible.builtin.set_fact:
