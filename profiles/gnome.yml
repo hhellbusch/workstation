@@ -1,0 +1,81 @@
+---
+# GNOME desktops: dark style, Ptyxis, night light, break reminders, the
+# Adwaita wallpaper, and Print opening Flameshot. The laptop profile expects this one.
+packages:
+  # Provides the Adwaita wallpaper set below.
+  - gnome-backgrounds
+groups: []
+flatpaks: []
+binaries: []
+installers: []
+dotfiles: []
+seed_files: []
+repos: []
+gsettings:
+  # Libadwaita and GNOME Shell follow this. GTK theme packages are not required.
+  - schema: org.gnome.desktop.interface
+    key: color-scheme
+    value: "'prefer-dark'"
+  # Ptyxis captures this before zsh sees it, so Ctrl-C still interrupts.
+  - schema: org.gnome.Ptyxis.Shortcuts
+    key: paste-clipboard
+    value: "'<ctrl>v'"
+  # Ptyxis names its profiles with a random UUID on first launch. Pinning the
+  # list to this one UUID gives every machine the same profile path, so the
+  # palette below can be set like any other key.
+  - schema: org.gnome.Ptyxis
+    key: profile-uuids
+    value: "['91f2585ce31376717aeb2ef16accfe1f']"
+  - schema: org.gnome.Ptyxis
+    key: default-profile-uuid
+    value: "'91f2585ce31376717aeb2ef16accfe1f'"
+  - schema: org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/91f2585ce31376717aeb2ef16accfe1f/
+    key: palette
+    value: "'gnome-high-contrast'"
+  - schema: org.gnome.settings-daemon.plugins.color
+    key: night-light-enabled
+    value: "true"
+  # A 20-second eyesight break every 20 minutes, with a sound. Movement breaks
+  # stay off.
+  - schema: org.gnome.desktop.break-reminders
+    key: selected-breaks
+    value: "['eyesight']"
+  - schema: org.gnome.desktop.break-reminders.eyesight
+    key: play-sound
+    value: "true"
+  # Adwaita wallpaper from gnome-backgrounds instead of the Fedora release art.
+  - schema: org.gnome.desktop.background
+    key: picture-uri
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'"
+  - schema: org.gnome.desktop.background
+    key: picture-uri-dark
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-d.jxl'"
+  - schema: org.gnome.desktop.screensaver
+    key: picture-uri
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'"
+  - schema: org.gnome.GWeather4
+    key: temperature-unit
+    value: "'centigrade'"
+  # Print opens the Flameshot capture instead of GNOME's screenshot UI.
+  # Shift+Print and Alt+Print keep GNOME's full-screen and window shots.
+  # Setting custom-keybindings replaces the whole list, so any other custom
+  # shortcut belongs in this list too.
+  - schema: org.gnome.shell.keybindings
+    key: show-screenshot-ui
+    value: "@as []"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: name
+    value: "'Flameshot'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: command
+    value: "'flameshot gui'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: binding
+    value: "'Print'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys
+    key: custom-keybindings
+    value: "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/']"
+cursor_state: []
+cursor_folders: []
+user_services: []
+firefox_extensions: []

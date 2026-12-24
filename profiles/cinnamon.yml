@@ -1,0 +1,63 @@
+---
+# Cinnamon desktops: Mint-Y dark orange theme, one panel on top, a flat mouse,
+# a fast key repeat, no event sounds, and Print opening Flameshot. Values
+# were captured from a desktop that was set up by hand.
+packages:
+  - mint-y-theme
+  - mint-y-icons
+groups: []
+flatpaks: []
+binaries: []
+installers: []
+dotfiles: []
+seed_files: []
+repos: []
+gsettings:
+  - schema: org.cinnamon.desktop.interface
+    key: gtk-theme
+    value: "'Mint-Y-Dark-Orange'"
+  - schema: org.cinnamon.desktop.interface
+    key: icon-theme
+    value: "'Mint-Y-Orange'"
+  - schema: org.cinnamon.theme
+    key: name
+    value: "'Mint-Y-Dark-Orange'"
+  # Apps that follow the portal, such as Firefox and libadwaita apps, go dark.
+  - schema: org.x.apps.portal
+    key: color-scheme
+    value: "'prefer-dark'"
+  - schema: org.cinnamon
+    key: panels-enabled
+    value: "['1:0:top']"
+  - schema: org.cinnamon.desktop.peripherals.mouse
+    key: accel-profile
+    value: "'flat'"
+  - schema: org.cinnamon.desktop.peripherals.keyboard
+    key: delay
+    value: "uint32 190"
+  - schema: org.cinnamon.desktop.peripherals.keyboard
+    key: repeat-interval
+    value: "uint32 34"
+  - schema: org.cinnamon.desktop.sound
+    key: event-sounds
+    value: "false"
+  # Print opens the Flameshot capture instead of the stock screenshot tool.
+  - schema: org.cinnamon.desktop.keybindings.media-keys
+    key: screenshot
+    value: "@as []"
+  - schema: org.cinnamon.desktop.keybindings.custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/custom0/
+    key: name
+    value: "'screenshot'"
+  - schema: org.cinnamon.desktop.keybindings.custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/custom0/
+    key: command
+    value: "'flameshot gui'"
+  - schema: org.cinnamon.desktop.keybindings.custom-keybinding:/org/cinnamon/desktop/keybindings/custom-keybindings/custom0/
+    key: binding
+    value: "['Print']"
+  - schema: org.cinnamon.desktop.keybindings
+    key: custom-list
+    value: "['__dummy__', 'custom0']"
+cursor_state: []
+cursor_folders: []
+user_services: []
+firefox_extensions: []

@@ -1,0 +1,37 @@
+---
+# Coding agents and what they lean on, on any machine: Claude Code, pi,
+# herdr, gh, and ShellCheck. Accounts and model providers stay out of this
+# profile; the private overlay sets them for work.
+packages:
+  # From Anthropic's signed dnf repo, stable channel.
+  - claude-code
+  - gh
+  # pi's installer needs Node.js 22.19 or newer and npm.
+  - nodejs
+  - nodejs-npm
+  # check.sh lints shell scripts with it.
+  - ShellCheck
+groups: []
+flatpaks: []
+binaries: []
+# Vendor installers from lockfile.yml, run once each. pi and herdr update
+# themselves.
+installers:
+  - herdr
+  - pi
+dotfiles: []
+# Starting configs, copied only when missing. Neither holds credentials;
+# pi keeps those in auth.json, which stays out of this repo.
+seed_files:
+  - .config/herdr/config.toml
+  - .pi/agent/settings.json
+json_settings:
+  - file: .claude/settings.json
+    key: tui
+    value: fullscreen
+repos: []
+gsettings: []
+cursor_state: []
+cursor_folders: []
+user_services: []
+firefox_extensions: []

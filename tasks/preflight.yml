@@ -17,7 +17,7 @@
   ansible.builtin.assert:
     that:
       - profile_names | length > 0
-    fail_msg: "Set PROFILES to a comma-separated list, for example base,work,laptop."
+    fail_msg: "Set PROFILES to a comma-separated list, for example base,gnome,agents,work,laptop."
 
 - name: Check that each profile file exists
   ansible.builtin.stat:

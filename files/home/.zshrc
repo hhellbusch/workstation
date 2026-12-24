@@ -12,3 +12,11 @@ export EDITOR=vim
 if [[ -r "$ZSH/oh-my-zsh.sh" ]]; then
   source "$ZSH/oh-my-zsh.sh"
 fi
+
+# Machine-local settings and secrets that stay out of this repo, such as
+# PATH additions, a model provider, or tokens. Keep secrets in a file only
+# you can read: chmod 600.
+for zshrc_local in "$HOME"/.zshrc.d/*.zsh(N); do
+  source "$zshrc_local"
+done
+unset zshrc_local

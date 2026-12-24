@@ -1,49 +1,30 @@
 ---
 # Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, the oc client,
-# Google Cloud CLI, Zoom, and the coding agents Claude Code, pi, and herdr.
+# and the Google Cloud CLI. The coding agents are in the agents profile.
 packages:
   - buildah
-  - gh
   - helm
-  - jq
   - k9s
   - kustomize
   - skopeo
-  - yq
   - podman
-  # From Anthropic's signed dnf repo, stable channel.
-  - claude-code
   # Google's signed yum repo. libxcrypt-compat is a prerequisite Google lists.
   - google-cloud-cli
   - libxcrypt-compat
-  # pi's installer needs Node.js 22.19 or newer and npm.
-  - nodejs
-  - nodejs-npm
-  # check.sh lints shell scripts with it.
-  - ShellCheck
 groups: []
 flatpaks: []
 binaries:
   - oc
   - act
-# Vendor installers from lockfile.yml, run once each. pi and herdr update
-# themselves; Zoom updates from its own prompt.
-installers:
-  - herdr
-  - pi
-  - zoom
+installers: []
 # act's runner image for workflows without a container, so its first run
 # does not stop to ask. Ubuntu 24.04, because SELinux stops the 26.04
 # image's tail on /dev/null.
 dotfiles:
   - .config/act/actrc
-# Starting configs, copied only when missing. Neither holds credentials;
-# pi keeps those in auth.json, which stays out of this repo. The Vertex
-# project and the model pins for Claude Code and pi are company settings, so
-# the private overlay sets them.
-seed_files:
-  - .config/herdr/config.toml
-  - .pi/agent/settings.json
+# The Vertex project, the model pins for Claude Code and pi, and pi's Vertex
+# provider package are company settings, so the private overlay sets them.
+seed_files: []
 # Claude models to watch for. When one starts working through the Vertex
 # project in ~/.claude/settings.json, the run ends with a notice. A model
 # that is already pinned there is skipped.

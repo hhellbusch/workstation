@@ -1,6 +1,5 @@
 {
   "packages": [
-    "git:github.com/hhellbusch/pi-anthropic-vertex",
     "git:github.com/hhellbusch/zanshin-pi-extension"
   ]
 }
