@@ -19,17 +19,24 @@ packages:
   # pi's installer needs Node.js 22.19 or newer and npm.
   - nodejs
   - nodejs-npm
+  # check.sh lints shell scripts with it.
+  - ShellCheck
 groups: []
 flatpaks: []
 binaries:
   - oc
+  - act
 # Vendor installers from lockfile.yml, run once each. pi and herdr update
 # themselves; Zoom updates from its own prompt.
 installers:
   - herdr
   - pi
   - zoom
-dotfiles: []
+# act's runner image for workflows without a container, so its first run
+# does not stop to ask. Ubuntu 24.04, because SELinux stops the 26.04
+# image's tail on /dev/null.
+dotfiles:
+  - .config/act/actrc
 # Starting configs, copied only when missing. Neither holds credentials;
 # pi keeps those in auth.json, which stays out of this repo.
 seed_files:
@@ -39,5 +46,7 @@ repos: []
 gsettings: []
 cursor_state: []
 cursor_folders: []
-user_services: []
+# The Docker-compatible API that act uses to start containers.
+user_services:
+  - podman.socket
 firefox_extensions: []
