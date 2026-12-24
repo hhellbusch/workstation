@@ -36,6 +36,9 @@ To make that the default on one machine, copy `machine.example.env` to `~/.confi
 
 ## What stays private
 
+Shell settings for one machine, such as extra PATH entries, a model provider, or tokens, go in `~/.zshrc.d/*.zsh`. The managed `~/.zshrc` sources every file there, and the bootstrap never writes to that directory. Make a file that holds a secret readable only by you, with `chmod 600`.
+
+
 Corporate hosts, Kerberos git configuration, and anything specific to a managed build belong in a private checkout:
 
 ```text
