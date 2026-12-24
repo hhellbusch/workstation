@@ -6,6 +6,31 @@
     fail_msg: "A profile requested Fedora packages, and this machine does not use dnf."
   when: (ws_packages | length > 0) or (ws_groups | length > 0)
 
+# Left to itself, dnf trusts whatever key a repository's gpgkey URL serves the
+# first time. Import each vendor key first, checked against its fingerprint.
+- name: Import vendor package signing keys
+  ansible.builtin.rpm_key:
+    key: "{{ item.key }}"
+    fingerprint: "{{ item.fingerprint }}"
+    state: present
+  loop:
+    - package: cursor
+      key: https://downloads.cursor.com/keys/anysphere.asc
+      fingerprint: 380FF4BCDC34A4BD92A3565342A1772E62E492D6
+    - package: code
+      key: https://packages.microsoft.com/keys/microsoft.asc
+      fingerprint: BC528686B50D79E339D3721CEB3E94ADBE1229CF
+    - package: claude-code
+      key: https://downloads.claude.ai/keys/claude-code.asc
+      fingerprint: 31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE
+    - package: google-cloud-cli
+      key: https://packages.cloud.google.com/yum/doc/rpm-package-key-v10.gpg
+      fingerprint: C5F744A098136F40C370E8493156C631B64936F9
+  loop_control:
+    label: "{{ item.package }}"
+  become: true
+  when: item.package in ws_packages
+
 - name: Add the Cursor package repository
   ansible.builtin.yum_repository:
     name: cursor
@@ -32,8 +57,8 @@
   become: true
   when: "'code' in ws_packages"
 
-# Fingerprint 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE. The stable
-# channel trails latest by about a week and skips releases with regressions.
+# The stable channel trails latest by about a week and skips releases with
+# regressions.
 - name: Add the Claude Code package repository
   ansible.builtin.yum_repository:
     name: claude-code
@@ -47,10 +72,9 @@
   become: true
   when: "'claude-code' in ws_packages"
 
-# Fingerprint C5F7 44A0 9813 6F40 C370 E849 3156 C631 B649 36F9. Google builds
-# for el10, which runs on current Fedora. Packages are signed with this key.
-# The repository metadata is signed with a different key that Google does not
-# publish for this repo, so metadata checks stay off, as Google documents.
+# Google builds for el10, which runs on current Fedora. The repository
+# metadata is signed with a different key that Google does not publish for
+# this repo, so metadata checks stay off, as Google documents.
 - name: Add the Google Cloud CLI package repository
   ansible.builtin.yum_repository:
     name: google-cloud-cli
