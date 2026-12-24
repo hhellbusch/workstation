@@ -17,7 +17,7 @@ elif [[ -n "${CI:-}" ]]; then
   echo "shellcheck is not installed" >&2
   exit 1
 else
-  echo "shellcheck is not installed, so shell scripts were skipped. The work profile installs it."
+  echo "shellcheck is not installed, so shell scripts were skipped. The agents profile installs it."
 fi
 
 echo "== Python"

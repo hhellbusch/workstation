@@ -1,5 +1,5 @@
 ---
-# Every machine, on any desktop: shell, git, editors, and browser.
+# Every machine, on any desktop: shell, git, editors, browser, and calls.
 # Desktop settings live in the gnome and cinnamon profiles.
 packages:
   - zsh
@@ -10,10 +10,14 @@ packages:
   - code
   - vim-enhanced
   - flameshot
+  - jq
+  - yq
 groups: []
 flatpaks: []
 binaries: []
-installers: []
+# Zoom's rpm, checked against its signing key. Zoom updates from its own prompt.
+installers:
+  - zoom
 # ~/.bashrc sources ~/.bashrc.d, so the account shell can stay bash.
 dotfiles:
   - .bashrc.d/zsh.sh
