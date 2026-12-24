@@ -8,6 +8,9 @@ packages:
   - cursor
   - code
   - vim-enhanced
+  - flameshot
+  # Provides the Adwaita wallpaper set below.
+  - gnome-backgrounds
 groups: []
 flatpaks: []
 binaries: []
@@ -42,6 +45,42 @@ gsettings:
   - schema: org.gnome.Ptyxis.Shortcuts
     key: paste-clipboard
     value: "'<ctrl>v'"
+  # Ptyxis names its profiles with a random UUID on first launch. Pinning the
+  # list to this one UUID gives every machine the same profile path, so the
+  # palette below can be set like any other key.
+  - schema: org.gnome.Ptyxis
+    key: profile-uuids
+    value: "['91f2585ce31376717aeb2ef16accfe1f']"
+  - schema: org.gnome.Ptyxis
+    key: default-profile-uuid
+    value: "'91f2585ce31376717aeb2ef16accfe1f'"
+  - schema: org.gnome.Ptyxis.Profile:/org/gnome/Ptyxis/Profiles/91f2585ce31376717aeb2ef16accfe1f/
+    key: palette
+    value: "'gnome-high-contrast'"
+  - schema: org.gnome.settings-daemon.plugins.color
+    key: night-light-enabled
+    value: "true"
+  # A 20-second eyesight break every 20 minutes, with a sound. Movement breaks
+  # stay off.
+  - schema: org.gnome.desktop.break-reminders
+    key: selected-breaks
+    value: "['eyesight']"
+  - schema: org.gnome.desktop.break-reminders.eyesight
+    key: play-sound
+    value: "true"
+  # Adwaita wallpaper from gnome-backgrounds instead of the Fedora release art.
+  - schema: org.gnome.desktop.background
+    key: picture-uri
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'"
+  - schema: org.gnome.desktop.background
+    key: picture-uri-dark
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-d.jxl'"
+  - schema: org.gnome.desktop.screensaver
+    key: picture-uri
+    value: "'file:///usr/share/backgrounds/gnome/adwaita-l.jxl'"
+  - schema: org.gnome.GWeather4
+    key: temperature-unit
+    value: "'centigrade'"
 # Cursor stores these outside settings.json. Ctrl+Enter sends a chat
 # message, and Enter inserts a newline. The other values match this
 # desktop: agent layout, sidebar on the left, split diffs, inline diffs
