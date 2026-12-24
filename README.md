@@ -24,8 +24,8 @@ Pass a comma-separated list. Each name is a file in `profiles/`.
 |---|---|
 | `base` | Every machine. Shell, git, editor, settings you want everywhere. |
 | `work` | OpenShift client, Helm, Kustomize, Buildah, Skopeo, Podman, Google Cloud CLI, Zoom, the coding agents Claude Code, pi, and herdr, and the day-to-day CLIs. |
-| `ai` | Local model inference. |
-| `gaming` | Steam and related desktop tools. Cluster CLIs stay out of this profile. |
+| `ai` | Local model inference. Empty so far. |
+| `gaming` | Steam and related desktop tools. Cluster CLIs stay out of this profile. Empty so far. |
 | `laptop` | Touchpad, top bar, AC versus battery power and sleep, a Caffeine toggle that pauses the screen lock, and HDMI audio that keeps an AV receiver awake. |
 
 ```bash
@@ -105,7 +105,7 @@ gsettings:
     value: "false"
 ```
 
-Public git clone. `dest` is relative to your home directory and follows the directory layout above. Profile files are plain YAML, so write the path out rather than using a template.
+Public git clone. `dest` is relative to your home directory and follows the directory layout above. Profile files are plain YAML, so write the path out rather than using a template. `fetch: false` clones once and leaves the checkout alone after that. Without it, every run fetches and checks out `version`, which moves you off another branch and fails on local edits.
 
 ```yaml
 repos:
@@ -113,7 +113,10 @@ repos:
     dest: git/public/github.com/hhellbusch/my-ai-workspace
     version: main
     submodules: true
+    fetch: false
 ```
+
+A profile can leave out any key it does not use.
 
 Package and group tasks use `sudo` and install the current version from Fedora, the Cursor yum repo, Microsoft's Visual Studio Code yum repo, Anthropic's Claude Code yum repo, or Google's Cloud CLI yum repo. Each vendor's signing key is imported only after its fingerprint matches the one in `tasks/packages.yml`. A GNOME setting that IT has locked is skipped, with a notice when it differs. The base profile installs Cursor, Visual Studio Code, Vim, git, btop, KeePassXC, and Flameshot. It also turns on night light and eyesight break reminders, sets the Adwaita wallpaper, Celsius for weather, and the high-contrast palette in Ptyxis. Fedora's Vim package makes `vi` run Vim with syntax highlighting, and `EDITOR` is Vim. `~/.vimrc` also highlights code inside fenced markdown blocks. If Cursor or Visual Studio Code is open and its package has an update, the bootstrap stops before installing it. The shell prompt is amuse-hank: user, host, path, git, and time. The git mark needs a font that includes the Powerline glyph. The work profile installs Podman and Claude Code. Claude Code follows the stable channel, which trails the latest release by about a week, and updates with the other packages. If an older copy from Anthropic's installer script is still in `~/.local/bin`, the run ends with a notice to remove it, because that copy comes first on PATH. The work profile also installs the Google Cloud CLI and reminds you to sign in when it finds no application default credentials. Zoom, pi, and herdr come from their vendors' installers the first time, and starting configs for pi and herdr are copied only when missing. Downloads in `lockfile.yml` follow the upstream channel on every run. The base profile clones Oh My Zsh once; the shell then updates it with `omz update`. It also clones `my-ai-workspace` once, leaves that checkout alone on later runs, and registers it as a Cursor folder. Firefox settings are a blank page for new tabs and windows, strict tracking protection, and KeePassXC instead of the built-in password manager. Add-ons in the lockfile are limited to ones Mozilla recommends or publishes. The bootstrap installs a missing add-on once, and Firefox updates it after that. Firefox can stay open during a run: settings and new add-ons load the next time it starts, and stock bookmarks are removed on a later run while Firefox is closed. Only skeleton bookmarks directly under a top-level folder are removed, and a folder only when everything in it came from the skeleton. Before it changes Cursor, the bootstrap stops if Cursor is open. It waits if Firefox has no profile yet or Cursor has never been opened. A user service is a systemd unit under `files/home/.config/systemd/user/`. List the unit file under `dotfiles` so it is copied, then name the unit:
 
