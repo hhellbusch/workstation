@@ -1,6 +1,6 @@
 ---
-# GNOME desktops: dark style, Ptyxis, night light, break reminders, and the
-# Adwaita wallpaper. The laptop profile expects this one.
+# GNOME desktops: dark style, Ptyxis, night light, break reminders, the
+# Adwaita wallpaper, and Print opening Flameshot. The laptop profile expects this one.
 packages:
   # Provides the Adwaita wallpaper set below.
   - gnome-backgrounds
@@ -56,6 +56,25 @@ gsettings:
   - schema: org.gnome.GWeather4
     key: temperature-unit
     value: "'centigrade'"
+  # Print opens the Flameshot capture instead of GNOME's screenshot UI.
+  # Shift+Print and Alt+Print keep GNOME's full-screen and window shots.
+  # Setting custom-keybindings replaces the whole list, so any other custom
+  # shortcut belongs in this list too.
+  - schema: org.gnome.shell.keybindings
+    key: show-screenshot-ui
+    value: "@as []"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: name
+    value: "'Flameshot'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: command
+    value: "'flameshot gui'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys.custom-keybinding:/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/
+    key: binding
+    value: "'Print'"
+  - schema: org.gnome.settings-daemon.plugins.media-keys
+    key: custom-keybindings
+    value: "['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/flameshot/']"
 cursor_state: []
 cursor_folders: []
 user_services: []

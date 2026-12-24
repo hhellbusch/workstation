@@ -23,7 +23,7 @@ Pass a comma-separated list. Each name is a file in `profiles/`.
 | Profile | Use |
 |---|---|
 | `base` | Every machine, on any desktop. Shell, git, editors, Firefox, KeePassXC, Zoom, jq and yq. |
-| `gnome` | GNOME desktops. Dark style, Ptyxis, night light, break reminders, and the Adwaita wallpaper. |
+| `gnome` | GNOME desktops. Dark style, Ptyxis, night light, break reminders, the Adwaita wallpaper, and Print opening Flameshot. |
 | `cinnamon` | Cinnamon desktops. Mint-Y dark orange theme, one panel on top, flat mouse, fast key repeat, and Print opening Flameshot. |
 | `agents` | The coding agents Claude Code, pi, and herdr, with gh, Node.js for pi, and ShellCheck for this repo's checks. No accounts or model providers. |
 | `work` | OpenShift client, Helm, Kustomize, Buildah, Skopeo, Podman, Google Cloud CLI, act for this repo's workflow, and the Vertex model watch. |
