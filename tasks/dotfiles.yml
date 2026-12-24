@@ -29,3 +29,24 @@
     dotfiles_copied.results | default([])
     | selectattr('changed') | map(attribute='item')
     | select('search', 'wireplumber/') | list | length > 0
+
+# A seed file is a starting config. It is copied only when missing, because the
+# app rewrites it, and later runs leave your edits alone.
+# No mode, so a directory you tightened, such as ~/.pi/agent, keeps it.
+- name: Ensure seed file parent directories exist
+  ansible.builtin.file:
+    path: "{{ home_dir }}/{{ item | dirname }}"
+    state: directory
+  loop: "{{ ws_seed_files }}"
+  when:
+    - ws_seed_files | length > 0
+    - (item | dirname) not in [".", ""]
+
+- name: Copy seed files that are missing
+  ansible.builtin.copy:
+    src: "{{ workstation_root }}/files/home/{{ item }}"
+    dest: "{{ home_dir }}/{{ item }}"
+    force: false
+    mode: "0644"
+  loop: "{{ ws_seed_files }}"
+  when: ws_seed_files | length > 0

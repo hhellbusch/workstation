@@ -8,7 +8,9 @@ packages:
 groups: []
 flatpaks: []
 binaries: []
+installers: []
 repos: []
+seed_files: []
 # Two fingers moving down scroll the page down.
 # One top bar: Dash to Panel replaces the stock bottom window list.
 # Caffeine adds a coffee-cup toggle that pauses screen blanking and the lock.

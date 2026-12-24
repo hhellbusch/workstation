@@ -39,6 +39,9 @@
     - name: Install upstream binaries
       ansible.builtin.import_tasks: tasks/binaries.yml
 
+    - name: Run vendor installers for missing tools
+      ansible.builtin.import_tasks: tasks/installers.yml
+
     - name: Clone public repositories
       ansible.builtin.import_tasks: tasks/repos.yml
 

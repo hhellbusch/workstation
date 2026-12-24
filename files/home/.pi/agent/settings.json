@@ -1,0 +1,10 @@
+{
+  "packages": [
+    "git:github.com/hhellbusch/pi-anthropic-vertex",
+    "git:github.com/hhellbusch/zanshin-pi-extension"
+  ],
+  "enabledModels": [
+    "anthropic-vertex/claude-opus-5-5",
+    "google-vertex/gemini-4-neon"
+  ]
+}

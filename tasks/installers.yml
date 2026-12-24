@@ -1,0 +1,172 @@
+---
+- name: Require an installer entry
+  ansible.builtin.assert:
+    that:
+      - item in (lockfile.installers | default({}))
+      - lockfile.installers[item].kind | default('') in ["script", "rpm"]
+      - lockfile.installers[item].url is defined
+      - >-
+        (lockfile.installers[item].kind == "script"
+         and lockfile.installers[item].creates is defined)
+        or (lockfile.installers[item].kind == "rpm"
+            and lockfile.installers[item].package is defined
+            and lockfile.installers[item].key is defined
+            and lockfile.installers[item].fingerprint is defined)
+    fail_msg: >-
+      Installer '{{ item }}' needs kind and url in lockfile.yml, plus creates for a script,
+      or package, key, and fingerprint for an rpm.
+  loop: "{{ ws_installers }}"
+  when: ws_installers | length > 0
+
+- name: Sort installers by kind
+  ansible.builtin.set_fact:
+    installer_scripts: "{{ ws_installers | select('in', script_names) | list }}"
+    installer_rpms: "{{ ws_installers | select('in', rpm_names) | list }}"
+  vars:
+    installer_entries: "{{ lockfile.installers | default({}) | dict2items }}"
+    script_names: "{{ installer_entries | selectattr('value.kind', 'equalto', 'script') | map(attribute='key') | list }}"
+    rpm_names: "{{ installer_entries | selectattr('value.kind', 'equalto', 'rpm') | map(attribute='key') | list }}"
+
+- name: Look for tools that installer scripts set up
+  ansible.builtin.stat:
+    path: >-
+      {{
+        lockfile.installers[item].creates
+        if (lockfile.installers[item].creates is match('^/'))
+        else home_dir + '/' + lockfile.installers[item].creates
+      }}
+  loop: "{{ installer_scripts }}"
+  register: installer_script_targets
+
+- name: Look for packages that installer rpms provide
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -q
+      - "{{ lockfile.installers[item].package }}"
+  loop: "{{ installer_rpms }}"
+  register: installer_rpm_query
+  changed_when: false
+  failed_when: installer_rpm_query.rc not in [0, 1]
+  check_mode: false
+
+- name: Record which installers still need to run
+  ansible.builtin.set_fact:
+    installer_scripts_missing: >-
+      {{
+        installer_script_targets.results | default([])
+        | rejectattr('stat.exists')
+        | map(attribute='item')
+        | list
+      }}
+    installer_rpms_missing: >-
+      {{
+        installer_rpm_query.results | default([])
+        | selectattr('rc', 'equalto', 1)
+        | map(attribute='item')
+        | list
+      }}
+
+- name: Create the installer download cache
+  ansible.builtin.file:
+    path: "{{ download_cache }}/installers"
+    state: directory
+    mode: "0755"
+  when: (installer_scripts_missing + installer_rpms_missing) | length > 0
+  check_mode: false
+
+- name: Download installer scripts for missing tools
+  ansible.builtin.get_url:
+    url: "{{ lockfile.installers[item].url }}"
+    dest: "{{ download_cache }}/installers/{{ item }}.sh"
+    force: true
+    mode: "0644"
+  loop: "{{ installer_scripts_missing }}"
+  check_mode: false
+
+# setsid leaves the script without a controlling terminal. Scripts that read
+# answers from /dev/tty then skip their prompts instead of waiting on a
+# question that Ansible's captured output hides. ~/.local/bin goes first on
+# PATH because some installers link into the first user bin directory they
+# find there.
+- name: Run installer scripts for missing tools
+  ansible.builtin.command:
+    argv:
+      - setsid
+      - --wait
+      - /bin/sh
+      - "{{ download_cache }}/installers/{{ item }}.sh"
+  environment:
+    PATH: "{{ local_bin }}:{{ lookup('ansible.builtin.env', 'PATH') }}"
+  loop: "{{ installer_scripts_missing }}"
+  changed_when: true
+
+- name: Import the signing key for each installer rpm
+  ansible.builtin.rpm_key:
+    key: "{{ lockfile.installers[item].key }}"
+    fingerprint: "{{ lockfile.installers[item].fingerprint }}"
+    state: present
+  loop: "{{ installer_rpms_missing }}"
+  become: true
+
+- name: Download installer rpms for missing packages
+  ansible.builtin.get_url:
+    url: "{{ lockfile.installers[item].url }}"
+    dest: "{{ download_cache }}/installers/{{ item }}.rpm"
+    force: true
+    mode: "0644"
+  loop: "{{ installer_rpms_missing }}"
+  check_mode: false
+
+# dnf accepts a signature from any imported key, such as Fedora's or another
+# vendor's. Require the vendor's own key, by fingerprint, and the expected
+# package name before installing.
+- name: Require the vendor's signature on each downloaded rpm
+  ansible.builtin.command:
+    argv:
+      - rpmkeys
+      - --checksig
+      - -v
+      - "{{ download_cache }}/installers/{{ item }}.rpm"
+  loop: "{{ installer_rpms_missing }}"
+  register: installer_rpm_signatures
+  changed_when: false
+  failed_when: >-
+    installer_rpm_signatures.rc != 0
+    or ('key fingerprint: ' ~ (lockfile.installers[item].fingerprint | lower | replace(' ', '')) ~ ': OK')
+       not in installer_rpm_signatures.stdout
+  check_mode: false
+
+- name: Require the expected package name in each downloaded rpm
+  ansible.builtin.command:
+    argv:
+      - rpm
+      - -qp
+      - --qf
+      - "%{NAME}"
+      - "{{ download_cache }}/installers/{{ item }}.rpm"
+  loop: "{{ installer_rpms_missing }}"
+  register: installer_rpm_names
+  changed_when: false
+  failed_when: >-
+    installer_rpm_names.rc != 0
+    or installer_rpm_names.stdout != lockfile.installers[item].package
+  check_mode: false
+
+- name: Install downloaded rpms
+  ansible.builtin.dnf5:
+    name: "{{ installer_rpms_missing | map('regex_replace', '^', download_cache + '/installers/') | map('regex_replace', '$', '.rpm') | list }}"
+    state: present
+  become: true
+  when:
+    - installer_rpms_missing | length > 0
+    - ansible_facts["pkg_mgr"] == "dnf5"
+
+- name: Install downloaded rpms
+  ansible.builtin.dnf:
+    name: "{{ installer_rpms_missing | map('regex_replace', '^', download_cache + '/installers/') | map('regex_replace', '$', '.rpm') | list }}"
+    state: present
+  become: true
+  when:
+    - installer_rpms_missing | length > 0
+    - ansible_facts["pkg_mgr"] == "dnf"

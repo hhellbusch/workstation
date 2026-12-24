@@ -23,7 +23,7 @@ Pass a comma-separated list. Each name is a file in `profiles/`.
 | Profile | Use |
 |---|---|
 | `base` | Every machine. Shell, git, editor, settings you want everywhere. |
-| `work` | OpenShift client, Helm, Kustomize, Buildah, Skopeo, Podman, Google Cloud CLI, Claude Code, and the day-to-day CLIs. |
+| `work` | OpenShift client, Helm, Kustomize, Buildah, Skopeo, Podman, Google Cloud CLI, Zoom, the coding agents Claude Code, pi, and herdr, and the day-to-day CLIs. |
 | `ai` | Local model inference. |
 | `gaming` | Steam and related desktop tools. Cluster CLIs stay out of this profile. |
 | `laptop` | Touchpad, top bar, AC versus battery power, a Caffeine toggle that pauses the screen lock, and HDMI audio that keeps an AV receiver awake. |
@@ -48,7 +48,7 @@ Corporate hosts, Kerberos git configuration, and anything specific to a managed 
 
 1. Install from Fedora when Fedora ships the package. Add the package name to a profile. Each run installs the current version.
 2. For anything else, add the channel URL to `lockfile.yml` and name that entry from a profile. Each run downloads that URL again. There is no pinned version or checksum.
-3. Do not add installers that pipe a downloaded script into a shell.
+3. A vendor installer goes in `lockfile.yml` under `installers` only when 1 and 2 do not fit. Read the script first. The bootstrap runs it once, when the tool it installs is missing, as you, without `sudo` and without a terminal. The tool updates itself after that. A vendor rpm is installed only after its signature checks out against the vendor key, pinned by fingerprint.
 
 `kind: file` means the URL is the executable. `kind: archive` means the URL is a tarball or zip, and `source_path` is the file to copy out of it. Installed binaries land in `~/.local/bin`.
 
@@ -75,11 +75,25 @@ binaries:
   - oc
 ```
 
-Dotfile: put the file under `files/home/` using the path it should have in the home directory, then list that path:
+Vendor installer: an entry in `lockfile.yml` under `installers`, either `kind: script` with the file it `creates`, or `kind: rpm` with the `package`, signing `key`, and `fingerprint`. Then the key in the profile:
+
+```yaml
+installers:
+  - herdr
+```
+
+Dotfile: put the file under `files/home/` using the path it should have in the home directory, then list that path. Each run copies it again.
 
 ```yaml
 dotfiles:
   - .gitconfig
+```
+
+Seed file: same layout under `files/home/`, for a config the app rewrites. It is copied only when missing, so later runs leave your changes alone.
+
+```yaml
+seed_files:
+  - .pi/agent/settings.json
 ```
 
 GNOME setting. `value` is the text `gsettings get` prints. Booleans are `true` or `false`. A string includes the single quotes that `gsettings` expects, such as `"'prefer-dark'"`. An optional `notice` is printed at the end of the play, and only when that setting changed.
@@ -101,7 +115,7 @@ repos:
     submodules: true
 ```
 
-Package and group tasks use `sudo` and install the current version from Fedora, the Cursor yum repo, Microsoft's Visual Studio Code yum repo, Anthropic's Claude Code yum repo, or Google's Cloud CLI yum repo. The base profile installs Cursor, Visual Studio Code, Vim, git, btop, and KeePassXC. Fedora's Vim package makes `vi` run Vim with syntax highlighting, and `EDITOR` is Vim. `~/.vimrc` also highlights code inside fenced markdown blocks. If Cursor or Visual Studio Code is open and its package has an update, the bootstrap stops before installing it. The shell prompt is amuse-hank: user, host, path, git, and time. The git mark needs a font that includes the Powerline glyph. The work profile installs Podman and Claude Code. Claude Code follows the stable channel, which trails the latest release by about a week, and updates with the other packages. If an older copy from Anthropic's installer script is still in `~/.local/bin`, the run ends with a notice to remove it, because that copy comes first on PATH. The work profile also installs the Google Cloud CLI and reminds you to sign in when it finds no application default credentials. Downloads in `lockfile.yml` follow the upstream channel on every run. The base profile clones Oh My Zsh once; the shell then updates it with `omz update`. It also clones `my-ai-workspace` once, leaves that checkout alone on later runs, and registers it as a Cursor folder. Firefox settings are a blank page for new tabs and windows, strict tracking protection, and KeePassXC instead of the built-in password manager. Add-ons in the lockfile are limited to ones Mozilla recommends or publishes. The bootstrap installs a missing add-on once, and Firefox updates it after that. Firefox can stay open during a run: settings and new add-ons load the next time it starts, and stock bookmarks are removed on a later run while Firefox is closed. Only skeleton bookmarks directly under a top-level folder are removed, and a folder only when everything in it came from the skeleton. Before it changes Cursor, the bootstrap stops if Cursor is open. It waits if Firefox has no profile yet or Cursor has never been opened. A user service is a systemd unit under `files/home/.config/systemd/user/`, named from the profile:
+Package and group tasks use `sudo` and install the current version from Fedora, the Cursor yum repo, Microsoft's Visual Studio Code yum repo, Anthropic's Claude Code yum repo, or Google's Cloud CLI yum repo. The base profile installs Cursor, Visual Studio Code, Vim, git, btop, and KeePassXC. Fedora's Vim package makes `vi` run Vim with syntax highlighting, and `EDITOR` is Vim. `~/.vimrc` also highlights code inside fenced markdown blocks. If Cursor or Visual Studio Code is open and its package has an update, the bootstrap stops before installing it. The shell prompt is amuse-hank: user, host, path, git, and time. The git mark needs a font that includes the Powerline glyph. The work profile installs Podman and Claude Code. Claude Code follows the stable channel, which trails the latest release by about a week, and updates with the other packages. If an older copy from Anthropic's installer script is still in `~/.local/bin`, the run ends with a notice to remove it, because that copy comes first on PATH. The work profile also installs the Google Cloud CLI and reminds you to sign in when it finds no application default credentials. Zoom, pi, and herdr come from their vendors' installers the first time, and starting configs for pi and herdr are copied only when missing. Downloads in `lockfile.yml` follow the upstream channel on every run. The base profile clones Oh My Zsh once; the shell then updates it with `omz update`. It also clones `my-ai-workspace` once, leaves that checkout alone on later runs, and registers it as a Cursor folder. Firefox settings are a blank page for new tabs and windows, strict tracking protection, and KeePassXC instead of the built-in password manager. Add-ons in the lockfile are limited to ones Mozilla recommends or publishes. The bootstrap installs a missing add-on once, and Firefox updates it after that. Firefox can stay open during a run: settings and new add-ons load the next time it starts, and stock bookmarks are removed on a later run while Firefox is closed. Only skeleton bookmarks directly under a top-level folder are removed, and a folder only when everything in it came from the skeleton. Before it changes Cursor, the bootstrap stops if Cursor is open. It waits if Firefox has no profile yet or Cursor has never been opened. A user service is a systemd unit under `files/home/.config/systemd/user/`, named from the profile:
 
 ```yaml
 user_services:

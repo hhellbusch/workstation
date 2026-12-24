@@ -1,6 +1,6 @@
 ---
 # Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, the oc client,
-# Google Cloud CLI, and Claude Code.
+# Google Cloud CLI, Zoom, and the coding agents Claude Code, pi, and herdr.
 packages:
   - buildah
   - gh
@@ -16,11 +16,25 @@ packages:
   # Google's signed yum repo. libxcrypt-compat is a prerequisite Google lists.
   - google-cloud-cli
   - libxcrypt-compat
+  # pi's installer needs Node.js 22.19 or newer and npm.
+  - nodejs
+  - nodejs-npm
 groups: []
 flatpaks: []
 binaries:
   - oc
+# Vendor installers from lockfile.yml, run once each. pi and herdr update
+# themselves; Zoom updates from its own prompt.
+installers:
+  - herdr
+  - pi
+  - zoom
 dotfiles: []
+# Starting configs, copied only when missing. Neither holds credentials;
+# pi keeps those in auth.json, which stays out of this repo.
+seed_files:
+  - .config/herdr/config.toml
+  - .pi/agent/settings.json
 repos: []
 gsettings: []
 cursor_state: []

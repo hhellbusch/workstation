@@ -42,3 +42,37 @@ firefox_extensions:
   user-agent-switcher:
     id: "{a6c4a591-f1b2-4f03-b3ff-767e5bedf4e7}"
     url: "https://addons.mozilla.org/firefox/downloads/latest/user-agent-string-switcher/latest.xpi"
+
+# Vendor installers. A profile names the key under installers. Each runs once,
+# when what it installs is missing. Read a script before adding it here.
+#
+# kind: script downloads the script and runs it with sh, as you, with no
+# terminal attached. A script that asks before a step, such as editing shell
+# startup files, skips that step. creates is the file the script installs,
+# relative to your home directory. The tool updates itself after that.
+#
+# kind: rpm imports the vendor's signing key, checks it against fingerprint,
+# and installs the downloaded rpm only if that key signed it and its name is
+# package. The bootstrap does not update it later.
+installers:
+  # Downloads one binary into ~/.local/bin and checks its SHA-256 against the
+  # release manifest. `herdr update` updates it.
+  herdr:
+    kind: script
+    url: "https://herdr.dev/install.sh"
+    creates: .local/bin/herdr
+  # Installs the npm package under ~/.pi/agent with the system Node.js, writes
+  # the launcher ~/.pi/agent/bin/pi, and links it from ~/.local/bin. Without a
+  # terminal it does not install Node.js itself. `pi update` updates it.
+  pi:
+    kind: script
+    url: "https://pi.dev/install.sh"
+    creates: .pi/agent/bin/pi
+  # Zoom's signing key for releases after January 2026. Update from Zoom's
+  # own prompt, or remove the package and run the bootstrap again.
+  zoom:
+    kind: rpm
+    url: "https://zoom.us/client/latest/zoom_x86_64.rpm"
+    package: zoom
+    key: "https://zoom.us/linux/download/pubkey?version=6-7-5"
+    fingerprint: "84C365D6CC9A4886CA926BCC4F2197399706AC24"

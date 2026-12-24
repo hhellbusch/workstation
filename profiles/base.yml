@@ -11,6 +11,7 @@ packages:
 groups: []
 flatpaks: []
 binaries: []
+installers: []
 # ~/.bashrc sources ~/.bashrc.d, so the account shell can stay bash.
 dotfiles:
   - .bashrc.d/zsh.sh
@@ -20,6 +21,7 @@ dotfiles:
   - .config/oh-my-zsh/themes/amuse-hank.zsh-theme
   - .config/Cursor/User/settings.json
   - .config/Cursor/User/keybindings.json
+seed_files: []
 # First run clones the default branch. Later updates are `omz update`.
 repos:
   - url: https://github.com/ohmyzsh/ohmyzsh.git
