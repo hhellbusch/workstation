@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Write Firefox user.js and remove bookmarks that match a system skeleton."""
+"""Write Firefox user.js, install missing add-ons, and remove skeleton bookmarks.
+
+Firefox can stay open. It reads user.js and new add-on files only at startup,
+so those changes wait for a restart. It holds places.sqlite open, so stock
+bookmarks are left for a run while Firefox is closed. Firefox updates
+installed add-ons itself, so an add-on that is already there is left alone.
+"""
 
 import argparse
 import configparser
@@ -185,20 +191,17 @@ def stock_bookmarks_present(database, urls, folders):
         connection.close()
 
 
-def extension_needs_update(profile, extension):
+def extension_missing(profile, extension):
     source = Path(extension["path"])
     destination = profile / "extensions" / f"{extension['id']}.xpi"
-    if not source.is_file():
-        return False
-    payload = source.read_bytes()
-    return not destination.is_file() or destination.read_bytes() != payload
+    return source.is_file() and not destination.is_file()
 
 
 def install_extensions(profile, extensions):
     destination_dir = profile / "extensions"
     changed = False
     for extension in extensions:
-        if not extension_needs_update(profile, extension):
+        if not extension_missing(profile, extension):
             continue
         source = Path(extension["path"])
         destination = destination_dir / f"{extension['id']}.xpi"
@@ -239,7 +242,7 @@ def firefox_report(home, user_js, stock_html, manifest):
                for profile in profiles):
             pending.append("user.js")
     for extension in extensions:
-        if any(extension_needs_update(profile, extension) for profile in profiles):
+        if any(extension_missing(profile, extension) for profile in profiles):
             pending.append(extension["id"])
     if profiles and (stock_urls or stock_folders):
         for profile in profiles:
@@ -272,16 +275,23 @@ def main():
         return 0
 
     if report["needs_profile"]:
-        print(
-            "Open Firefox once so it creates a profile, quit it, then run the bootstrap again.",
-            file=sys.stderr,
+        # The gate stops the run earlier unless Firefox is running, for example
+        # a Flatpak Firefox, whose profile lives elsewhere.
+        json.dump(
+            {
+                "changed": False,
+                "notices": [
+                    "Firefox settings were skipped: no profile under ~/.mozilla or "
+                    "~/.config/mozilla. Open the Fedora Firefox once, then run the bootstrap again."
+                ],
+            },
+            sys.stdout,
         )
-        return 1
-    if report["running"] and report["pending"]:
-        print("Quit Firefox, then run the bootstrap again.", file=sys.stderr)
-        return 1
+        sys.stdout.write("\n")
+        return 0
 
     notices = []
+    bookmarks_notice = "Quit Firefox and run the bootstrap again to remove the stock bookmarks."
     changed = False
     profiles = profile_directories(args.home)
     if not profiles:
@@ -298,11 +308,17 @@ def main():
         if extensions and install_extensions(profile, extensions):
             changed = True
 
+    if changed and report["running"]:
+        notices.append("Restart Firefox to load the new settings and add-ons.")
+
     stock_urls, stock_folders = set(), set()
     if args.stock_html and args.stock_html.is_file():
         stock_urls, stock_folders = load_stock(args.stock_html)
 
-    if stock_urls or stock_folders:
+    if (stock_urls or stock_folders) and report["running"]:
+        if "stock bookmarks" in report["pending"]:
+            notices.append(bookmarks_notice)
+    elif stock_urls or stock_folders:
         for profile in profiles:
             database = profile / "places.sqlite"
             if not database.is_file():
@@ -310,8 +326,8 @@ def main():
             try:
                 removed = clear_stock_bookmarks(database, stock_urls, stock_folders)
             except sqlite3.OperationalError:
-                print("Quit Firefox, then run the bootstrap again.", file=sys.stderr)
-                return 1
+                notices.append(bookmarks_notice)
+                break
             if removed:
                 changed = True
 

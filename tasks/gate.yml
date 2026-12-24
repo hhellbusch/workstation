@@ -40,7 +40,7 @@
     app_gate_action: "{{ (app_gate.stdout | from_json).action }}"
     app_gate_message: "{{ (app_gate.stdout | from_json).message }}"
 
-- name: Stop so Firefox or Cursor can be closed first
+- name: Stop if Cursor is open or a check failed
   ansible.builtin.fail:
     msg: "{{ app_gate_message }}"
   when: app_gate_action == 'abort'

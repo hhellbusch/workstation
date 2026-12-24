@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Decide whether Firefox or Cursor must be closed or opened before changes."""
+"""Decide whether Cursor must be closed, or either app opened once, before changes.
+
+Firefox can stay open: its apply step writes what is safe and leaves a notice
+for the rest.
+"""
 
 import argparse
 import json
@@ -21,6 +25,7 @@ def report(script, args):
 
 
 def blocker(status, quit_message, open_message):
+    """quit_message is None when the app may stay open during changes."""
     if status.get("action") == "abort":
         return "abort", status["message"]
     pending = status.get("pending") or []
@@ -28,6 +33,8 @@ def blocker(status, quit_message, open_message):
     if not pending and not needs_user:
         return None
     if status.get("running"):
+        if quit_message is None:
+            return None
         detail = ", ".join(pending) if pending else "setup"
         return "abort", f"{quit_message} Still needed: {detail}."
     if needs_user:
@@ -77,8 +84,8 @@ def main():
     blockers = [
         blocker(
             firefox,
-            "Quit Firefox, then run the bootstrap again.",
-            "Open Firefox once so it creates a profile, then quit Firefox.\nPress Enter to continue.",
+            None,
+            "Open Firefox once so it creates a profile.\nPress Enter to continue.",
         ),
         blocker(
             cursor,

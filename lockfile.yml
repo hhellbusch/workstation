@@ -30,8 +30,8 @@ binaries:
 
 # Signed add-ons from addons.mozilla.org. A profile names the key under
 # firefox_extensions. Only Mozilla Recommended or By Firefox add-ons belong
-# here. Each run downloads the current xpi and replaces the copy in the profile
-# when it differs.
+# here. Each run downloads the current xpi, but the bootstrap only installs it
+# into a profile that lacks it. Firefox updates installed add-ons itself.
 firefox_extensions:
   multi-account-containers:
     id: "@testpilot-containers"
