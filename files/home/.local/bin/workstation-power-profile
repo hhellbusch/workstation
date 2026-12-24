@@ -2,15 +2,28 @@
 # Keep the tuned-ppd profile aligned with the power source.
 # AC or dock power uses "performance" (throughput-performance).
 # Battery uses "balanced", which tuned-ppd maps to balanced-battery.
+#
+# upower --monitor reports battery updates every few seconds, so the profile
+# changes only when the power source does. A profile picked in Quick Settings
+# then lasts until the next plug or unplug. While something holds a profile,
+# such as GNOME's power saver on low battery, the profile is left alone:
+# setting it would release that hold.
 set -euo pipefail
 
+on_battery() {
+  busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery
+}
+
 apply() {
-  local on_battery target current
-  on_battery="$(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery)"
-  if [[ "${on_battery}" == "b true" ]]; then
+  local target holds current
+  if [[ "$1" == "b true" ]]; then
     target="balanced"
   else
     target="performance"
+  fi
+  holds="$(busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfileHolds)"
+  if [[ "${holds}" != "aa{sv} 0" ]]; then
+    return 0
   fi
   current="$(busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile)"
   if [[ "${current}" == "s \"${target}\"" ]]; then
@@ -24,8 +37,13 @@ apply() {
     >/dev/null
 }
 
-apply
+last="$(on_battery)"
+apply "${last}"
 while IFS= read -r _; do
-  apply
+  now="$(on_battery)"
+  if [[ "${now}" != "${last}" ]]; then
+    last="${now}"
+    apply "${now}"
+  fi
 done < <(upower --monitor)
 exit 1

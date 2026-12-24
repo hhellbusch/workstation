@@ -1,11 +1,18 @@
 ---
+# A service restarts when a dotfile with its name in the path changed, such as
+# its unit file or ~/.local/bin/<name>. Otherwise it keeps running.
 - name: Enable user services
   ansible.builtin.systemd:
     name: "{{ item }}"
     scope: user
     daemon_reload: true
     enabled: true
-    state: started
+    state: "{{ 'restarted' if service_files_changed | bool else 'started' }}"
+  vars:
+    changed_dotfiles: >-
+      {{ dotfiles_copied.results | default([]) | selectattr('changed') | map(attribute='item') | list }}
+    service_files_changed: >-
+      {{ changed_dotfiles | select('search', item | regex_replace('[.][a-z]+$', '') | regex_escape) | list | length > 0 }}
   loop: "{{ ws_user_services }}"
   environment:
     XDG_RUNTIME_DIR: "{{ lookup('env', 'XDG_RUNTIME_DIR') | default('/run/user/' ~ ansible_facts['user_uid'], true) }}"
