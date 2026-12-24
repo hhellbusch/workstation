@@ -1,5 +1,5 @@
 ---
-# Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, and the oc client.
+# Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, the oc client, and Claude Code.
 packages:
   - buildah
   - gh
@@ -10,6 +10,8 @@ packages:
   - skopeo
   - yq
   - podman
+  # From Anthropic's signed dnf repo, stable channel.
+  - claude-code
 groups: []
 flatpaks: []
 binaries:

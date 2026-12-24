@@ -32,6 +32,21 @@
   become: true
   when: "'code' in ws_packages"
 
+# Fingerprint 31DD DE24 DDFA B679 F42D 7BD2 BAA9 29FF 1A7E CACE. The stable
+# channel trails latest by about a week and skips releases with regressions.
+- name: Add the Claude Code package repository
+  ansible.builtin.yum_repository:
+    name: claude-code
+    description: Claude Code
+    baseurl: https://downloads.claude.ai/claude-code/rpm/stable
+    gpgcheck: true
+    gpgkey: https://downloads.claude.ai/keys/claude-code.asc
+    # Packages and repository metadata are both signed with this key.
+    repo_gpgcheck: true
+    enabled: true
+  become: true
+  when: "'claude-code' in ws_packages"
+
 # Updating one of these packages replaces files under the running app.
 - name: Stop before replacing a running editor
   vars:
@@ -100,6 +115,28 @@
   when:
     - ws_packages | length > 0
     - ansible_facts["pkg_mgr"] == "dnf"
+
+# ~/.local/bin comes before /usr/bin on PATH, so a copy from Anthropic's
+# installer script keeps running and updating itself instead of the package.
+- name: Look for a Claude Code install from the installer script
+  ansible.builtin.stat:
+    path: "{{ home_dir }}/.local/bin/claude"
+    follow: false
+  register: claude_script_install
+  when: "'claude-code' in ws_packages"
+
+- name: Record that the installer-script copy shadows the package
+  ansible.builtin.set_fact:
+    ws_notices: >-
+      {{
+        (ws_notices | default([]))
+        + ['Quit Claude Code, then remove the installer-script copy so the dnf package runs:'
+           + ' rm ~/.local/bin/claude && rm -rf ~/.local/share/claude'
+           + ' (settings in ~/.claude stay).']
+      }}
+  when:
+    - "'claude-code' in ws_packages"
+    - claude_script_install.stat.exists | default(false)
 
 - name: Install Fedora package groups
   ansible.builtin.dnf5:
