@@ -1,0 +1,32 @@
+---
+# Sets named keys in JSON files that their apps also write, such as
+# ~/.claude/settings.json, and leaves every other key alone. Profiles list
+# entries under json_settings. The private overlay includes this file with its
+# own json_settings_entries.
+- name: Set keys in app-owned JSON settings
+  ansible.builtin.command:
+    argv: "{{ json_settings_argv }}"
+  register: json_settings_apply
+  changed_when: json_settings_apply.rc == 0 and (json_settings_apply.stdout | from_json).changed | bool
+  # The script takes --check itself and only reads in that mode.
+  check_mode: false
+  when: json_settings_list | length > 0
+  vars:
+    json_settings_list: "{{ json_settings_entries | default(ws_json_settings) }}"
+    json_settings_argv: >-
+      {{
+        [
+          '/usr/bin/python3',
+          workstation_root + '/files/json_settings.py',
+          '--home',
+          home_dir,
+          '--entries',
+          json_settings_list | to_json,
+        ]
+        + (['--check'] if ansible_check_mode | bool else [])
+      }}
+
+- name: Record JSON settings follow-up actions
+  ansible.builtin.set_fact:
+    ws_notices: "{{ ((ws_notices | default([])) + (json_settings_apply.stdout | from_json).notices) | unique | list }}"
+  when: not (json_settings_apply.skipped | default(false))

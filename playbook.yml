@@ -27,6 +27,9 @@
     - name: Install dotfiles
       ansible.builtin.import_tasks: tasks/dotfiles.yml
 
+    - name: Set keys in app-owned JSON settings
+      ansible.builtin.import_tasks: tasks/json_settings.yml
+
     - name: Install packages
       ansible.builtin.import_tasks: tasks/packages.yml
 
@@ -58,6 +61,10 @@
 
     - name: Apply a private overlay when one exists
       ansible.builtin.import_tasks: tasks/overlay.yml
+
+    # After the overlay, which sets the Vertex project and model pins.
+    - name: Look for newer Claude models
+      ansible.builtin.import_tasks: tasks/claude_models.yml
 
     - name: Report actions still needed
       ansible.builtin.debug:

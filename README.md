@@ -44,6 +44,20 @@ Corporate hosts, Kerberos git configuration, and anything specific to a managed 
 
 `overlay.yml` is an Ansible task file. The bootstrap includes it after the public profiles when the file exists. Set `WORKSTATION_PRIVATE` to point somewhere else. The public repo does not need that file, and it does not create it.
 
+The overlay can set keys in app-owned JSON files the same way a profile does (see JSON settings below), by including the public task file with its own list:
+
+```yaml
+- name: Point Claude Code at the company Vertex project
+  ansible.builtin.include_tasks: "{{ workstation_root }}/tasks/json_settings.yml"
+  vars:
+    json_settings_entries:
+      - file: .claude/settings.json
+        key: env.ANTHROPIC_VERTEX_PROJECT_ID
+        value: example-project
+```
+
+List each key in one place only, a profile or the overlay. Two places that disagree would change the file on every run.
+
 ## Supply chain
 
 1. Install from Fedora when Fedora ships the package. Add the package name to a profile. Each run installs the current version.
@@ -94,6 +108,23 @@ Seed file: same layout under `files/home/`, for a config the app rewrites. It is
 ```yaml
 seed_files:
   - .pi/agent/settings.json
+```
+
+JSON settings, for a key inside a JSON file the app also writes, such as `~/.claude/settings.json`. Each run sets just that key and leaves the rest of the file alone, so changing a value in the repo reaches machines that already have the file. `key` is a dotted path, or a list when a name has a dot in it. `value` is any JSON value. An optional `notice` is printed at the end of the play, and only when that key changed.
+
+```yaml
+json_settings:
+  - file: .claude/settings.json
+    key: env.ANTHROPIC_DEFAULT_OPUS_MODEL
+    value: claude-opus-5-5
+    notice: Restart Claude Code to use the new model.
+```
+
+Claude model watch, for Claude Code on Vertex AI, where an organization policy decides which models work. When a listed model starts answering through the Vertex project in `~/.claude/settings.json`, the run ends with a notice to move the pins. A model that is already pinned there is skipped. Each other model costs one short request per run, and the check never stops the run.
+
+```yaml
+claude_watch_models:
+  - claude-opus-5-6
 ```
 
 GNOME setting. `value` is the text `gsettings get` prints. Booleans are `true` or `false`. A string includes the single quotes that `gsettings` expects, such as `"'prefer-dark'"`. An optional `notice` is printed at the end of the play, and only when that setting changed.

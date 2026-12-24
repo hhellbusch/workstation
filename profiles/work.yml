@@ -38,10 +38,18 @@ installers:
 dotfiles:
   - .config/act/actrc
 # Starting configs, copied only when missing. Neither holds credentials;
-# pi keeps those in auth.json, which stays out of this repo.
+# pi keeps those in auth.json, which stays out of this repo. The Vertex
+# project and the model pins for Claude Code and pi are company settings, so
+# the private overlay sets them.
 seed_files:
   - .config/herdr/config.toml
   - .pi/agent/settings.json
+# Claude models to watch for. When one starts working through the Vertex
+# project in ~/.claude/settings.json, the run ends with a notice. A model
+# that is already pinned there is skipped.
+claude_watch_models:
+  - claude-opus-5-6
+  - claude-sonnet-5-6
 repos: []
 gsettings: []
 cursor_state: []

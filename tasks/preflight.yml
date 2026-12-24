@@ -54,6 +54,8 @@
     ws_firefox_extensions: "{{ profile_data | map(attribute='firefox_extensions', default=[]) | flatten | unique | sort }}"
     ws_cursor_state: "{{ profile_data | map(attribute='cursor_state', default=[]) | flatten(levels=1) }}"
     ws_cursor_folders: "{{ profile_data | map(attribute='cursor_folders', default=[]) | flatten | unique | sort }}"
+    ws_json_settings: "{{ profile_data | map(attribute='json_settings', default=[]) | flatten(levels=1) }}"
+    ws_claude_watch_models: "{{ profile_data | map(attribute='claude_watch_models', default=[]) | flatten | unique | sort }}"
     ws_notices: []
 
 - name: Load the binary lockfile
@@ -82,5 +84,7 @@
       firefox_extensions: "{{ ws_firefox_extensions }}"
       cursor_state: "{{ ws_cursor_state }}"
       cursor_folders: "{{ ws_cursor_folders }}"
+      json_settings: "{{ ws_json_settings }}"
+      claude_watch_models: "{{ ws_claude_watch_models }}"
       private_overlay: "{{ private_overlay }}"
       private_overlay_present: "{{ private_overlay_stat.stat.exists }}"

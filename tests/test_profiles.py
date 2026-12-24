@@ -58,6 +58,12 @@ class ProfileTests(unittest.TestCase):
                 self.assertEqual({"schema", "key", "value"} - set(entry), set())
                 self.assertIsInstance(entry["value"], str, "quote the value as gsettings prints it")
 
+    def test_json_settings_entries_are_complete(self):
+        for name, entry in named("json_settings"):
+            with self.subTest(profile=name, entry=entry):
+                self.assertEqual({"file", "key", "value"} - set(entry), set())
+                self.assertFalse(entry["file"].startswith("/"), "file is relative to the home directory")
+
 
 class LockfileTests(unittest.TestCase):
     def test_installers_are_complete(self):

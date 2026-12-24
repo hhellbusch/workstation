@@ -1,0 +1,29 @@
+---
+# Claude Code on Vertex AI is pinned to models the organization allows. This
+# says when a model in claude_watch_models starts working, so the pins can
+# move. Each watched model that is not pinned yet costs one short request.
+- name: Look for newer Claude models on Vertex AI
+  ansible.builtin.command:
+    argv: "{{ claude_models_argv }}"
+  register: claude_models
+  changed_when: false
+  # Read-only, so it runs in check mode too.
+  check_mode: false
+  when: ws_claude_watch_models | length > 0
+  vars:
+    claude_models_argv: >-
+      {{
+        [
+          '/usr/bin/python3',
+          workstation_root + '/files/claude_models.py',
+          '--home',
+          home_dir,
+          '--models',
+          ws_claude_watch_models | to_json,
+        ]
+      }}
+
+- name: Record newer Claude models
+  ansible.builtin.set_fact:
+    ws_notices: "{{ ((ws_notices | default([])) + (claude_models.stdout | from_json).notices) | unique | list }}"
+  when: not (claude_models.skipped | default(false))
