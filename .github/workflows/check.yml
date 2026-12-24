@@ -1,0 +1,26 @@
+# Runs check.sh, the same checks as a local ./check.sh. `act` runs this
+# workflow locally in Podman.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    # Fedora, so the checks use the same Ansible and ShellCheck as the
+    # workstation. The Ubuntu 26.04 runner image also stops at once under act
+    # on Fedora, because SELinux denies its tail a watch on /dev/null.
+    container: registry.fedoraproject.org/fedora:latest
+    steps:
+      - name: Install Ansible, ShellCheck, and git
+        run: dnf install -y --quiet --setopt=install_weak_deps=False ansible-core ShellCheck git
+
+      - uses: actions/checkout@v7
+
+      - name: Run the checks
+        run: ./check.sh

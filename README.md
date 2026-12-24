@@ -139,6 +139,16 @@ sudo dnf install ansible-core
 
 Extra arguments are passed through to `ansible-playbook`. `--check` changes nothing outside `~/.cache/workstation`, where it still downloads, so it can report what a real run would change.
 
+## Checks
+
+`./check.sh` runs the checks that need no sudo and no desktop: an Ansible syntax check, ShellCheck on the shell scripts, and the tests in `tests/`. The tests check that each profile uses only known keys and names lockfile entries and dotfiles that exist, and they cover the Firefox bookmark cleanup and the open-app gate. GitHub runs the same script on each push, from `.github/workflows/check.yml`.
+
+The workflow runs in a Fedora container, so the checks use the same Ansible and ShellCheck as the workstation. To run it locally, use `act`, which the work profile installs along with the Podman socket it talks to:
+
+```bash
+act push
+```
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
