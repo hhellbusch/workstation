@@ -1,5 +1,6 @@
 ---
-# Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, the oc client, and Claude Code.
+# Day-to-day engineering: OpenShift, GitOps CLIs from Fedora, the oc client,
+# Google Cloud CLI, and Claude Code.
 packages:
   - buildah
   - gh
@@ -12,6 +13,9 @@ packages:
   - podman
   # From Anthropic's signed dnf repo, stable channel.
   - claude-code
+  # Google's signed yum repo. libxcrypt-compat is a prerequisite Google lists.
+  - google-cloud-cli
+  - libxcrypt-compat
 groups: []
 flatpaks: []
 binaries:
