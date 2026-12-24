@@ -39,9 +39,10 @@ gsettings:
   - schema: org.gnome.shell.extensions.dash-to-panel
     key: show-window-previews
     value: "false"
+  # Cursor is installed by the base profile but not pinned.
   - schema: org.gnome.shell
     key: favorite-apps
-    value: "['org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop', 'cursor.desktop']"
+    value: "['org.mozilla.firefox.desktop', 'org.gnome.Ptyxis.desktop']"
 dotfiles:
   - .local/bin/workstation-power-profile
   - .config/systemd/user/workstation-power-profile.service
