@@ -1,5 +1,5 @@
 ---
-# Laptops: touchpad, top bar, AC versus battery power, a screen-lock pause toggle, and HDMI audio for an AV receiver.
+# GNOME laptops, with the gnome profile: touchpad, top bar, AC versus battery power, a screen-lock pause toggle, and HDMI audio for an AV receiver.
 packages:
   - gnome-shell-extension-dash-to-panel
   - gnome-shell-extension-appindicator
